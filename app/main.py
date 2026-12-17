@@ -12,8 +12,7 @@ ACCESS_CODE = os.environ.get("ACCESS_CODE", "")
 VERSION = os.environ.get("APP_VERSION", "dev")
 SYSTEM = os.environ.get("SYSTEM_PROMPT",
                         "Tu es un assistant utile. Réponds en français, de façon concise.")
-MAX_MESSAGES, MAX_CARACTERES = 20, 4000
-
+MAX_MESSAGES, MAX_CARACTERES = 20, 400000
 ICI = os.path.dirname(__file__)
 # Recherche documentaire (RAG) : désactivée par défaut, activée par RAG=1.
 RAG = os.environ.get("RAG", "0").strip().lower() in ("1", "true", "oui", "yes")
