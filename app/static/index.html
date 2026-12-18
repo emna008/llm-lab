@@ -92,7 +92,7 @@ form.addEventListener('submit', async (e) => {
     const s = (performance.now() - debut) / 1000;
     const m = document.createElement('div');
     m.className = 'mesure';
-    m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s`;
+    m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s · ${r.headers.get('x-modele') || ''}`; · ${(reponse.length / s).toFixed(0)} caractères/s`;
     fil.appendChild(m);
     if (sources.length) {
       const src = document.createElement('div');
