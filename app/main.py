@@ -213,4 +213,4 @@ async def chat(conv: Conversation, x_access_code: str = Header(default="")):
                                  "caracteres": n, "duree_s": round(time.time() - debut, 1)}))
 
     entete = json.dumps([{k: p[k] for k in ("numero", "theme", "score", "texte")} for p in sources])
-    return StreamingResponse(generer(), media_type="text/plain; charset=utf-8", headers={"X-Sources": entete})
+    return StreamingResponse(generer(), media_type="text/plain; charset=utf-8", headers={"X-Sources": entete, "X-Modele": MODEL})
