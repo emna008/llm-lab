@@ -31,7 +31,7 @@ def test_health():
 
 def test_page_accueil():
     r = client.get("/")
-    assert r.status_code == 200 and "LLM Lab" in r.text
+    assert r.status_code == 200 and "Assistant de" in r.text
 
 
 def test_refuse_sans_code():
