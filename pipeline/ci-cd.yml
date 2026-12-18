@@ -1,51 +1,78 @@
 name: ci-cd
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 jobs:
-  test:                       # CI : machine fournie par GitHub, aucun accès à AWS
+
+  test:
+    # CI : machine fournie par GitHub
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v5
+
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
       - run: pip install -r app/requirements.txt pytest
+
       - run: pytest -q
 
-  deploy:                     # CD : exécuteur installé sur l'instance EC2, droits = rôle de l'instance
+  deploy:
+    # CD : exécuteur installé sur l'instance EC2
     needs: test
     runs-on: self-hosted
+
     env:
       AWS_DEFAULT_REGION: us-east-1
+
     steps:
       - uses: actions/checkout@v5
+
       - name: Construire l'image et la pousser dans ECR
         run: |
           COMPTE=$(aws sts get-caller-identity --query Account --output text)
           REGISTRE=$COMPTE.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
           IMAGE=$REGISTRE/llm-app:${GITHUB_SHA::7}
+
           aws ecr get-login-password | docker login --username AWS --password-stdin $REGISTRE
+
           docker build -t $IMAGE --build-arg APP_VERSION=${GITHUB_SHA::7} app
+
           docker push $IMAGE
+
           echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+
       - name: Déployer le modèle décrit dans deploy/modele.env
         run: bash deploy/deployer_modele.sh
+
       - name: Déployer la nouvelle version
         run: |
           cp docker-compose.yml /opt/llm/docker-compose.yml
+
           sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$IMAGE|" /opt/llm/.env
+
           cd /opt/llm && docker compose up -d --no-build
+
       - name: Vérifier que le service répond avec la bonne version et le bon modèle
         run: |
           source deploy/modele.env
+
           ATTENDU="\"version\":\"${GITHUB_SHA::7}\",\"modele\":\"$MODEL_NOM:$MODEL_VERSION\",\"modele_pret\":true"
+
           for i in $(seq 1 20); do
-            if curl -fs localhost/api/health | grep -q "$ATTENDU"; then
-              echo "Version ${GITHUB_SHA::7}, modèle $MODEL_NOM:$MODEL_VERSION en service"; exit 0
+            if curl -fs localhost/api/health | grep -Fq "$ATTENDU"; then
+              echo "Version ${GITHUB_SHA::7}, modèle $MODEL_NOM:$MODEL_VERSION en service"
+              exit 0
             fi
+
             sleep 3
           done
-          echo "Le service ne répond pas avec la version et le modèle attendus :"; curl -s localhost/api/health; exit 1
+
+          echo "Le service ne répond pas avec la version et le modèle attendus :"
+          curl -s localhost/api/health
+          exit 1
